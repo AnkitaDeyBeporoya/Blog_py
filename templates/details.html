@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ user.full_name }}'s Profile</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .profile-container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+        }
+        
+        .profile-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .profile-header {
+            background: linear-gradient(135deg, #848dec 0%, #6a6cf1 100%);
+            padding: 30px 20px;
+            text-align: center;
+            color: white;
+        }
+        
+        .profile-img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid white;
+            margin-bottom: 15px;
+        }
+        
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .profile-username {
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+        
+        .profile-status {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+        
+        .profile-body {
+            padding: 25px;
+        }
+        
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            font-weight: 600;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .detail-value {
+            color: #333;
+            text-align: right;
+        }
+        
+        .btn-edit {
+            background: linear-gradient( #4f87ef);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+        
+        .btn-edit:hover {
+            transform: translateY(-2px);
+            color: white;
+            text-decoration: none;
+        }
+        
+        .btn-back {
+            color: #666;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 15px;
+        }
+        
+        .btn-back:hover {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="profile-container">
+        <div class="profile-card">
+            <!-- Header Section -->
+            <div class="profile-header">
+                {% if user.profile_pic %}
+                    <img src="{{ user.profile_pic.url }}" class="profile-img" alt="{{ user.username }}">
+                {% else %}
+                    <img src="/media/profile_pics/default.jpg" class="profile-img" alt="Default profile">
+                {% endif %}
+                
+                <div class="profile-name">{{ user.full_name }}</div>
+                <div class="profile-username">@{{ user.username }}</div>
+                <div class="profile-status">{{ user.get_status_display }}</div>
+            </div>
+
+            <!-- Body Section -->
+            <div class="profile-body">
+                <div class="detail-item">
+                    <span class="detail-label">Full Name:</span>
+                    <span class="detail-value">{{ user.full_name }}</span>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Username:</span>
+                    <span class="detail-value">@{{ user.username }}</span>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Email:</span>
+                    <span class="detail-value">{{ user.email }}</span>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Status:</span>
+                    <span class="detail-value">
+                        <span class="badge bg-{% if user.status == '1' %}success{% else %}warning{% endif %}">
+                            {{ user.get_status_display }}
+                        </span>
+                    </span>
+                </div>
+
+
+                <!-- Edit Button (Only for owner)-->
+                {% if request.session.user_id == user.id %}
+                <div class="text-center">
+                    <a href="{% url 'edit' user.id %}" class="btn-edit">
+                        <i class="fas fa-edit me-2"></i>Edit Profile
+                    </a>
+                </div>
+                {% endif %}
+
+                <!-- Back Button -->
+                <div class="text-center">
+                    <a href="{% url 'main' %}" class="btn-back">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+     <!-- <p>Powered by Blog World.</p> -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+<!-- <footer class="blog-footer text-center" >
+
+ 
+</footer> -->
+
+</html>

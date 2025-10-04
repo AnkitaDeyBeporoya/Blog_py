@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }} | Blog World{% endblock %}
+
+{% block content %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+    a {
+  text-decoration: none;   
+  color: inherit;          
+}
+
+</style>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <article class="blog-post">
+                <!-- Back Button -->
+                <div class="mb-4">
+                    <a href="{% url 'main' %}" class="btn btn-outline-secondary">
+                        ← Back to Home
+                    </a>
+                </div>
+
+                <!-- Blog Content -->
+                <header class="mb-4">
+                    <span class="badge bg-primary mb-2">{{ post.content_type|title }}</span>
+                    <h1 class="display-5 fw-bold">{{ post.title }}</h1>
+                    <div class="text-muted mb-3">
+                        <p>
+                            On {{ post.created_at|date:"M d, Y" }} by <a href="{% url 'details' post.author.id %}">{{ post.author.full_name }}</a> 
+                        </p>
+                    </div>
+                </header>
+
+                <!-- Blog Content -->
+                <div class="blog-content">
+                    {{ post.content|linebreaks }}
+                </div>
+                
+
+                <!-- Blog image -->
+
+                {% if post.blog_pic %}
+                <div class="text-center mb-4">
+                    <img src="{{ post.blog_pic.url }}" alt="{{ post.title }}" width="300"
+                </div>
+                {% else %}
+                    <p>No image uploaded</p>
+                {% endif %}
+
+
+
+                <!-- Actions -->
+                <div class="mt-5 pt-4 border-top">
+                    <div class="btn-group">
+                            {% if request.session.user_id %}
+                    {% if request.session.user_id != post.author.id %}
+                        <!-- Normal Like Button for other users -->
+                        <form method="post" action="{% url 'toggle_like' post.id %}" class="d-inline like-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" 
+                                    class="btn btn-sm ms-2 {% if post.user_liked %}btn-primary{% else %}btn-outline-primary{% endif %}"
+                                    data-bs-toggle="tooltip" 
+                                    data-bs-html="true"
+                                    data-bs-title="
+                                        <div class='text-start'>
+                                            <strong>Liked by:</strong>
+                                            <ul class='mb-0 ps-3'>
+                                                {% if post.liked_by %}
+                                                    {% for user in post.liked_by %}
+                                                        <li>{{ user.full_name }}</li>
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <li>No likes yet</li>
+                                                {% endif %}
+                                            </ul>
+                                        </div>
+                                    ">
+                                <i class="far fa-thumbs-up"></i> 
+                                {% if post.user_liked %}Liked{% else %}Like{% endif %}
+                                <span class="badge bg-secondary ms-1">{{ post.likes_count }}</span>
+                            </button>
+                        </form>
+
+                        <!-- Comment Modal -->
+                        <div class="modal fade" id="commentModal{{ post.id }}" tabindex="-1" aria-labelledby="commentModalLabel{{ post.id }}" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="commentModalLabel{{ post.id }}">Add a Comment</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form method="post" action="{% url 'add_comment' post.id %}">
+                                {% csrf_token %}
+                                <textarea name="comment" class="form-control" rows="3" placeholder="Write your comment..."></textarea>
+                                <button type="submit" class="btn btn-primary mt-2">Post Comment</button>
+                                </form>
+                            </div>
+                            </div>
+                        </div>
+                        </div>
+
+                        <!-- Normal Comment Button -->
+                        <button type="button" 
+                                class="btn btn-outline-secondary btn-sm ms-2" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#commentModal{{ post.id }}">
+                            <i class="far fa-comment"></i> Comment
+                            <span class="badge bg-secondary ms-1">{{ post.comments_count }}</span>
+                        </button>
+                    {% else %}
+                        <!-- Disabled Like Button for author -->
+                        <button type="button" 
+                                class="btn btn-sm ms-2 btn-outline-secondary disabled" 
+                                data-bs-toggle="tooltip" 
+                                data-bs-html="true"
+                                data-bs-title="
+                                    <div class='text-start'>
+                                        <strong>Liked by:</strong>
+                                        <ul class='mb-0 ps-3'>
+                                            {% if post.liked_by %}
+                                                {% for user in post.liked_by %}
+                                                    <li>{{ user.full_name }}</li>
+                                                {% endfor %}
+                                            {% else %}
+                                                <li>No likes yet</li>
+                                            {% endif %}
+                                        </ul>
+                                    </div>
+                                "
+                                style="pointer-events: auto;">
+                            <i class="far fa-thumbs-up"></i> Like
+                            <span class="badge bg-secondary ms-1">{{ post.likes_count }}</span>
+                        </button>
+
+                        <!-- Disabled Comment Button for author -->
+                        <button type="button" 
+                                class="btn btn-outline-secondary btn-sm ms-2 disabled" 
+                                data-bs-toggle="tooltip" 
+                                data-bs-html="true"
+                                data-bs-title="You cannot comment on your own post"
+                                style="pointer-events: auto;">
+                            <i class="far fa-comment"></i> Comment
+                            <span class="badge bg-secondary ms-1">{{ post.comments_count }}</span>
+                        </button>
+                    {% endif %}
+                {% else %}
+                    <!-- Not logged in users -->
+                    <span class="ms-3 text-muted small">
+                        <a href="{% url 'login' %}" class="text-decoration-none">Login</a> to interact
+                    </span>
+                {% endif %}
+
+                       
+                         
+                    </div>
+                       {% if user_session.user_id == post.author.id %}
+                        <button class="btn btn-outline-success btn-sm ms-2 ">
+                            <a href="{% url 'edit_blog' post.id %}">
+                                <i class="far fa-edit"></i> Edit 
+                            </a>
+                        </button>
+                        <form method="post" action="{% url 'delete' post.id %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger ms-2"
+                                    onclick="return confirm('Are you sure you want to delete this blog?');">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+
+                        {% endif %}
+                </div>
+                <div class="mt-4 ms-10">
+                    <a href="{% url 'main' %}" class="btn btn-outline-secondary">
+                        ← Back to Home
+                    </a>
+                </div>
+            </article>
+
+            <!-- Comments Section (to be implemented later) -->
+            <div class="mt-5">
+                <h4>Comments</h4>
+
+
+                <ul class="list-group mt-3">
+
+                    
+                    {% for reaction in comments %}
+                        <li class="list-group-item">
+                                <strong>{{ reaction.user.full_name }}:</strong>
+                                {{ reaction.comment }}
+                                <small class="text-muted d-block mt-1">
+                    <!-- {{ reaction.created_at|timesince }} ago -->
+                </small>
+
+                            </li>
+                        
+                    {% empty %}
+                            <li class="list-group-item text-muted">No comments yet.</li>
+                    
+                    {% endfor %}
+                </ul>
+
+
+
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // Initialize tooltips
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl, {
+                html: true,
+                customClass: 'custom-tooltip'
+            });
+        });
+    });
+
+    // Save scroll position when submitting like form
+    document.querySelectorAll(".like-form").forEach(form => {
+        form.addEventListener("submit", function() {
+            localStorage.setItem("scrollY", window.scrollY);
+        });
+    });
+
+    // Restore scroll position after page reload
+    window.addEventListener("load", function() {
+        if (localStorage.getItem("scrollY") !== null) {
+            window.scrollTo(0, localStorage.getItem("scrollY"));
+            localStorage.removeItem("scrollY");
+        }
+    });
+</script>
+
+<style>
+.blog-content {
+    font-size: 1.1rem;
+    line-height: 1.8;
+}
+.blog-content p {
+    margin-bottom: 1.5rem;
+}
+</style>
+{% endblock %}

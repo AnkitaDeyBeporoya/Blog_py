@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register | Blog World</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #dbeefb 0%, #fff 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #4766f0 0%, #3770b9 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            border: none;
+        }
+        
+        .error {
+            color: red;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .btn-gradient {
+            background: linear-gradient(135deg, #4b6ce2e1 0%, #374ce8 100%);
+            border: none;
+            color: white;
+            border-radius: 25px;
+            padding: 10px 25px;
+        }
+        
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+        
+        .form-control {
+            border-radius: 8px;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header text-center">
+                    <h3 class="card-title mb-0">Join Blog World</h3>
+                    <p class="mb-0">Create your account</p>
+                </div>
+                
+                <div class="card-body">
+                    <form method="POST" id="Registration" novalidate>
+                        {% csrf_token %}
+
+                                        <!-- Display Messages -->
+                
+                            {% if messages %}
+                <div>
+                    {% for message in messages %}
+                        {% if message.tags == "error" %}
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% elif message.tags == "success" %}
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                        <!-- Full Name -->
+                        <div class="form-group mb-3">
+                            <label for="full_name" class="form-label">Full Name:</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" placeholder="Enter your full name">
+                            <div id="nameError" class="error"></div>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="form-group mb-3">
+                            <label for="email" class="form-label">Email Address:</label>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="example@domain.com">
+                            <div id="emailError" class="error">
+                                {% if form.email.errors %}
+                                        {{ form.email.errors.0 }}
+                                    {% endif %}
+
+                            </div>
+                        </div>
+                        <!-- Username -->
+                        <div class="form-group mb-3">
+                            <label for="username" class="form-label">Username:</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="username" name="username" placeholder="Choose a username">
+                                <span class="input-group-text" data-bs-toggle="tooltip" data-bs-placement="right"
+                                    title="Username must be unique">
+                                    <i class="fas fa-info-circle text-primary"></i>
+                                </span>
+                            </div>
+                            <div id="usernameError" class="error">
+                                {% if form.username.errors %}
+                                    {{ form.username.errors.0 }}
+                                {% endif %}
+                            </div>
+                        </div>
+
+
+                        <!-- Password -->
+                       <div class="form-group mb-4 position-relative">
+                            <label for="password" class="form-label">Password:</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password">
+                                <span class="input-group-text" data-bs-toggle="tooltip" data-bs-placement="right" 
+                                    title="Password must be at least 6 characters long">
+                                    <i class="fas fa-info-circle text-primary"></i>
+                                </span>
+                            </div>
+                            <div id="passwordError" class="error"></div>
+                        </div>
+
+                        <!-- Cropper Modal -->
+                        <div class="modal fade" id="cropperModal" tabindex="-1" aria-labelledby="cropperModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                            <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="cropperModalLabel">Crop Your Profile Picture</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body text-center">
+                                <img id="cropperImage" style="max-width: 100%; max-height: 500px;">
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" id="cropBtn" class="btn btn-primary">Crop & Save</button>
+                            </div>
+                            </div>
+                        </div>
+                        </div>
+
+
+                     <!-- Pic -->   
+                    <div class="form-group mb-3 d-flex align-items-center gap-3">
+                        <!-- Circular preview -->
+                        <img id="previewPic" src="/media/profile_pics/default.jpg" class="rounded-circle border" 
+                            width="60" height="60" style="object-fit: cover;">
+
+                        <!-- File input -->
+                        <div class="flex-grow-1">
+                            <label for="profile_pic" class="form-label mb-1">Profile Picture (optional)</label>
+                            <input type="file" class="form-control" id="profile_pic" name="profile_pic" accept="image/*">
+                        </div>
+                    </div>
+
+
+
+                        <!-- Buttons -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-gradient">
+                                <i class="fas fa-user-plus me-2"></i>Create Account
+                            </button>
+                            <a href="{% url 'welcome' %}" class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                        </div>
+                    </form>
+
+                    <!-- Login Link -->
+                    <div class="text-center mt-4">
+                        <p>Already have an account? 
+                            <a href="{% url 'login' %}" class="text-decoration-none">Sign in here</a>
+                        </p>
+                    </div>
+                </div>
+
+                
+            </div>
+        </div>
+    </div>
+</div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    })
+});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    })
+});
+</script>
+
+
+<script> 
+function clearErrors(){
+    const errorElements = document.querySelectorAll('.error');
+    errorElements.forEach(element => {
+        element.textContent = '';
+    });
+}
+
+function Vname() {
+    const name = document.getElementById('full_name').value.trim();
+    const nameError = document.getElementById('nameError');
+
+    if (name === '') {
+        nameError.textContent = 'Name is required';
+        return false;
+    }
+    const nameParts = name.split(' ');
+    if (nameParts.length < 2) {
+        nameError.textContent = 'Please enter both first name and surname';
+        return false;
+    }
+    return true;
+}
+
+function Vmail() {
+    const email = document.getElementById('email').value.trim();
+    const mailError = document.getElementById('emailError');
+
+    if (email === '') {
+        mailError.textContent = 'Email is required';
+        return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        mailError.textContent = 'Please enter a valid email address';
+        return false;
+    }
+    return true;
+}
+
+function Vusername() {
+    const username = document.getElementById('username').value.trim();
+    const usernameError = document.getElementById('usernameError');
+
+    if (username === '') {
+        usernameError.textContent = 'Username is required';
+        return false;
+    }
+    if (username.length < 3) {
+        usernameError.textContent = 'Username must be at least 3 characters long';
+        return false;
+    }
+    return true;
+}
+
+function Vpassword() {
+    const password = document.getElementById('password').value;
+    const passwordError = document.getElementById('passwordError');
+
+    if (password === '') {
+        passwordError.textContent = 'Password is required';
+        return false;
+    }
+    
+    if (password.length < 6) {
+        passwordError.textContent = 'Password must be at least 6 characters long';
+        return false;
+    }
+    
+    passwordError.textContent = '';
+    return true;
+}
+
+document.getElementById('Registration').addEventListener('submit', function(event){
+    event.preventDefault();
+    clearErrors();
+
+    const nameV = Vname();
+    const mailV = Vmail();
+    const usernameV = Vusername();
+    const passwordV = Vpassword();
+
+    if (nameV && mailV && usernameV && passwordV) {
+        this.submit();
+    }
+});
+</script>
+
+<script>
+document.getElementById('profile_pic').addEventListener('change', function(e){
+    const file = e.target.files[0];
+    if(file){
+        const reader = new FileReader();
+        reader.onload = function(ev){
+            document.getElementById('previewPic').src = ev.target.result;
+        }
+        reader.readAsDataURL(file);
+    }
+});
+</script>
+<script>
+let cropper;
+const profileInput = document.getElementById('profile_pic');
+const preview = document.getElementById('previewPic');  
+const cropperImage = document.getElementById('cropperImage');
+const cropBtn = document.getElementById('cropBtn');
+
+profileInput.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        cropperImage.src = event.target.result;
+
+        const modal = new bootstrap.Modal(document.getElementById('cropperModal'));
+        modal.show();
+
+        if (cropper) cropper.destroy();
+
+        cropper = new Cropper(cropperImage, {
+            aspectRatio: 1,
+            viewMode: 1,
+            movable: true,
+            zoomable: true,
+            scalable: false,
+        });
+    };
+    reader.readAsDataURL(file);
+});
+
+cropBtn.addEventListener('click', function() {
+    if (cropper) {
+        cropper.getCroppedCanvas({
+            width: 300,
+            height: 300,
+        }).toBlob(function(blob) {
+
+            const croppedFile = new File([blob], "profile.jpg", { type: "image/jpeg" });
+
+            preview.src = URL.createObjectURL(croppedFile);
+
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(croppedFile);
+            profileInput.files = dataTransfer.files;
+
+            bootstrap.Modal.getInstance(document.getElementById('cropperModal')).hide();
+        });
+    }
+});
+</script>
+
+
+
+</body>
+</html>

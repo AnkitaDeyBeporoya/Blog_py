@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Blog | Blog World{% endblock %}
+
+{% block content %}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <h2 class="mb-4">✏️ Edit Blog</h2>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="id_title" class="form-label">Title:</label>
+                    <input type="text" class="form-control" id="id_title" name="title" value="{{ post.title }}"
+                        required>
+                </div>
+                <div class="mb-3">
+                    <label for="id_content_type" class="form-label">Category:</label>
+                    <select class="form-control" id="id_content_type" name="content_type" required>
+                        <option value="">Choose a category...</option>
+                        <option value="world" {% if form.content_type.value=='world' %}selected{% endif %}>World
+                        </option>
+                        <option value="technology" {% if form.content_type.value=='technology' %}selected{% endif %}>
+                            Technology</option>
+                        <option value="travel" {% if form.content_type.value=='travel' %}selected{% endif %}>Travel
+                        </option>
+                        <option value="food" {% if form.content_type.value=='food' %}selected{% endif %}>Food</option>
+                        <option value="lifestyle" {% if form.content_type.value=='lifestyle' %}selected{% endif %}>
+                            Lifestyle</option>
+                        <option value="science" {% if form.content_type.value=='science' %}selected{% endif %}>Science
+                        </option>
+                        <option value="art" {% if form.content_type.value=='art' %}selected{% endif %}>Art & Culture
+                        </option>
+                        <option value="economy" {% if form.content_type.value=='economy' %}selected{% endif %}>Economy
+                        </option>
+                        <option value="politics" {% if form.content_type.value=='politics' %}selected{% endif %}>
+                            Politics</option>
+                        <option value="health" {% if form.content_type.value=='health' %}selected{% endif %}>Health
+                        </option>
+                        <option value="style" {% if form.content_type.value=='style' %}selected{% endif %}>Style
+                        </option>
+                        <option value="society" {% if form.content_type.value=='society' %}selected{% endif %}>Society
+                        </option>
+                        <option value="ecosystem" {% if form.content_type.value=='ecosystem' %}selected{% endif %}>
+                            Ecosystem</option>
+                        <option value="other" {% if form.content_type.value=='other' %}selected{% endif %}>Other
+                        </option>
+                    </select>
+
+                </div>
+                <div class="mb-3">
+                    <div class="mb-3">
+                        <label for="id_content" class="form-label">Content:</label>
+                        <textarea class="form-control" id="id_content" name="content" rows="10"
+                            required>{{ post.content }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Current Image:</label><br>
+                        {% if post.blog_pic %}
+                        <img src="{{ post.blog_pic.url }}" alt="{{ post.title }}" class="img-thumbnail mb-2"
+                            width="200">
+                        {% else %}
+                        <p>No image uploaded</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- <div class="mb-3">
+                        <label for="id_blog_pic" class="form-label">Change Image:</label>
+                        <input type="file" class="form-control" id="id_blog_pic" name="blog_pic">
+                    </div> -->
+
+                    <!-- Blog Image -->
+                    <div class="mb-3">
+                        <label for="id_blog_pic" class="form-label">Change Image:</label>
+                        <input type="file" class="form-control" id="blogPicInput" name="blog_pic" accept="image/*">
+                        <!-- <div class="form-text">Upload and crop your featured image</div> -->
+                    </div>
+
+                    <!-- Modal -->
+                    <div class="modal fade" id="cropModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Crop Image</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <img id="cropImage" style="max-width:100%;">
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" id="cropBtn" class="btn btn-primary">Crop & Save</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden field that will hold the final cropped file -->
+                    <input type="file" name="blog_pic" id="croppedFileInput" style="display:none;">
+
+
+
+                    <button type="submit" class="btn btn-primary">
+                        Save Changes
+                    </button>
+                    <a href="{% url 'blog_detail' post.id %}" class="btn btn-secondary">
+                        Cancel
+                    </a>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+{% load static %}
+<script src="{% static 'js/cropper-blog.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        let cropper;
+        const blogPicInput = document.getElementById("blogPicInput");
+        const cropImage = document.getElementById("cropImage");
+        const cropModalEl = document.getElementById("cropModal");
+        const cropModal = new bootstrap.Modal(cropModalEl);
+        const cropBtn = document.getElementById("cropBtn");
+        const croppedFileInput = document.getElementById("croppedFileInput");
+
+        blogPicInput.addEventListener("change", (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                cropImage.src = e.target.result;
+                cropModal.show();
+
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(cropImage, {
+                    aspectRatio: 16 / 9,
+                    viewMode: 1,
+                    autoCropArea: 1,
+                });
+            };
+            reader.readAsDataURL(file);
+        });
+
+        cropBtn.addEventListener("click", () => {
+            cropper.getCroppedCanvas({
+                width: 800,
+                height: 450,
+            }).toBlob((blob) => {
+                const file = new File([blob], "cropped_blog.jpg", { type: "image/jpeg" });
+
+                // Put cropped file into hidden input
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                croppedFileInput.files = dataTransfer.files;
+
+                cropModal.hide();
+            }, "image/jpeg");
+        });
+    });
+
+</script>
+{% endblock %}

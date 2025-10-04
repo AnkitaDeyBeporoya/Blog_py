@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Add Blog | Blog World{% endblock %}
+
+{% block content %}
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h3 class="card-title mb-0">Create New Blog Post</h3>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                    <div class="alert alert-info">
+                        {% for message in messages %}
+                            {{ message }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="content_type" class="form-label">Select Content Type:</label>
+                            <select class="form-control" id="content_type" name="content_type" placeholder="Choose a category..." required>
+                                <option value="">Choose a category...</option>
+                                <option value="world">World</option>
+                                <option value="technology">Technology</option>
+                                <option value="travel">Travel</option>
+                                <option value="food">Food</option>
+                                <option value="lifestyle">Lifestyle</option>
+                                <option value="science">Science</option>
+                                <option value="art">Art & Culture</option>
+                                <option value="economy">Economy</option>
+                                <option value="politics">Politics</option>
+                                <option value="health">Health</option>
+                                <option value="style">Style</option>
+                                <option value="socity">Socity</option>
+                                <option value="ecosystem">Ecosystem</option>
+                                <option value="other">Other</option>
+
+
+                            </select>
+                        </div>
+                        
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Blog Title:</label>
+                            <input type="text" class="form-control" id="title" name="title" 
+                                   placeholder="Enter a catchy title for your blog" required>
+                        </div>
+                        
+                        <!-- Content -->
+                        <div class="mb-3">
+                            <label for="content" class="form-label">Blog Content:</label>
+                            <textarea class="form-control" id="content" name="content" 
+                                      rows="20" placeholder="Write your amazing content here..." 
+                                      required></textarea>
+                            <div class="form-text">Please be respectful and kind in your writing.</div>
+                        </div>
+                                                                        
+                        <!-- Blog Image -->
+                        <div class="mb-3">
+                        <label class="form-label">Blog Image (Optional):</label>
+                        <input type="file" class="form-control" id="blogPicInput" accept="image/*">
+                        <div class="form-text">Upload and crop your featured image</div>
+                        </div>
+
+                        <!-- Modal -->
+                        <div class="modal fade" id="cropModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Crop Image</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <img id="cropImage" style="max-width:100%;">
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" id="cropBtn" class="btn btn-primary">Crop & Save</button>
+                            </div>
+                            </div>
+                        </div>
+                        </div>
+
+                        <!-- Hidden field that will hold the final cropped file -->
+                        <input type="file" name="blog_pic" id="croppedFileInput" style="display:none;">
+
+
+               
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'main' %}" class="btn btn-secondary me-md-2">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Create Blog Post</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Tips Section -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5>💡 Writing Tips</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li>• Write a catchy title to attract readers</li>
+                        <li>• Choose the right category for better visibility</li>
+                        <li>• Use paragraphs and headings for better readability</li>
+                        <li>• Save as draft if you want to edit later</li>
+                        <li>• Publish when you're ready for the world to see!</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.form-label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+}
+</style>
+{% load static %}
+<script src="{% static 'js/cropper-blog.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  let cropper;
+  const blogPicInput = document.getElementById("blogPicInput");
+  const cropImage = document.getElementById("cropImage");
+  const cropModalEl = document.getElementById("cropModal");
+  const cropModal = new bootstrap.Modal(cropModalEl);
+  const cropBtn = document.getElementById("cropBtn");
+  const croppedFileInput = document.getElementById("croppedFileInput");
+
+  blogPicInput.addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      cropImage.src = e.target.result;
+      cropModal.show();
+
+      if (cropper) cropper.destroy();
+      cropper = new Cropper(cropImage, {
+        aspectRatio: 16 / 9,
+        viewMode: 1,
+        autoCropArea: 1,
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+
+  cropBtn.addEventListener("click", () => {
+    cropper.getCroppedCanvas({
+      width: 800,
+      height: 450,
+    }).toBlob((blob) => {
+      const file = new File([blob], "cropped_blog.jpg", { type: "image/jpeg" });
+
+      // Put cropped file into hidden input
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      croppedFileInput.files = dataTransfer.files;
+
+      cropModal.hide();
+    }, "image/jpeg");
+  });
+});
+
+</script>
+{% endblock %}
